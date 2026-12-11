@@ -1,6 +1,8 @@
 # agent-skills
 
-Skills for AI coding agents. Pick one, install it, get back to work.
+Skills for AI coding agents that work on any codebase: a client mission,
+a side project, a SaaS, a team product. Pick one, install it, get back to
+work.
 
 ```bash
 npx github:happymalyo/agent-skills
