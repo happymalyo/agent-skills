@@ -10,13 +10,13 @@ npx github:happymalyo/agent-skills
 
 It asks which skill, which agent, and where. That's the whole setup.
 
+![The installer asking for a skill, an agent and a place](docs/install.png)
+
 ## Skills
 
 | Skill | What you get |
 | --- | --- |
 | [**chart-graphics**](skills/chart-graphics/) | Charts with Chart.js 4 and react-chartjs-2 5. Light, dark or both. One query per chart. |
-
-[![chart-graphics](skills/chart-graphics/examples/light.png)](skills/chart-graphics/)
 
 ## Options
 
