@@ -24,3 +24,5 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate.mjs
+      - name: Installer lists the skills
+        run: node bin/install.mjs --list

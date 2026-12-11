@@ -8,10 +8,8 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT, readFrontMatter, SKILLS_DIR } from "../lib/skills.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SKILLS_DIR = join(ROOT, "skills");
 const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_DESCRIPTION_LENGTH = 1024;
 const IGNORED_DIRS = new Set([".git", "node_modules"]);
@@ -22,31 +20,6 @@ const fail = (file, message) => {
 };
 
 const isDirectory = (path) => existsSync(path) && statSync(path).isDirectory();
-
-/** The `key: value` pairs of a leading `---` block, or null without one. */
-const readFrontMatter = (text) => {
-  const lines = text.split(/\r?\n/);
-  if (lines[0] !== "---") {
-    return null;
-  }
-  const end = lines.indexOf("---", 1);
-  if (end === -1) {
-    return null;
-  }
-  const fields = {};
-  let current = null;
-  for (const line of lines.slice(1, end)) {
-    const pair = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
-    if (pair) {
-      current = pair[1];
-      fields[current] = pair[2].trim();
-    } else if (current && /^\s+\S/.test(line)) {
-      // A value continued on an indented line.
-      fields[current] = `${fields[current]} ${line.trim()}`.trim();
-    }
-  }
-  return fields;
-};
 
 const checkSkill = (name) => {
   const dir = join(SKILLS_DIR, name);
@@ -81,6 +54,10 @@ const checkSkill = (name) => {
     );
   }
 
+  if (!existsSync(join(dir, "README.md"))) {
+    fail(dir, "missing README.md — the page people read to decide whether to use the skill");
+  }
+
   const referencesDir = join(dir, "references");
   if (isDirectory(referencesDir)) {
     for (const file of readdirSync(referencesDir)) {
@@ -108,8 +85,11 @@ const withoutCode = (text) =>
 
 const checkLinks = (file) => {
   const text = withoutCode(readFileSync(file, "utf8"));
-  for (const match of text.matchAll(/!?\[[^\]]*\]\(([^)\s]+)[^)]*\)/g)) {
-    const target = match[1];
+  const targets = [
+    ...text.matchAll(/!?\[[^\]]*\]\(([^)\s]+)[^)]*\)/g),
+    ...text.matchAll(/\b(?:src|href)="([^"]+)"/g),
+  ].map((match) => match[1]);
+  for (const target of targets) {
     if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(target)) {
       continue; // external link or in-page anchor
     }
@@ -135,10 +115,10 @@ if (!isDirectory(SKILLS_DIR)) {
   const readmeFile = join(ROOT, "README.md");
   const readme = existsSync(readmeFile) ? readFileSync(readmeFile, "utf8") : "";
   for (const entry of skills) {
-    if (entry.isDirectory() && !readme.includes(`skills/${entry.name}/SKILL.md`)) {
+    if (entry.isDirectory() && !readme.includes(`](skills/${entry.name}/)`)) {
       fail(
         readmeFile,
-        `skill \`${entry.name}\` has no row in the skills table (link to skills/${entry.name}/SKILL.md)`
+        `skill \`${entry.name}\` has no row in the skills table (link to skills/${entry.name}/)`
       );
     }
   }

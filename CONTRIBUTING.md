@@ -25,15 +25,31 @@ If you are unsure whether an idea fits, open an issue before writing it.
 
 ```
 skills/<skill-name>/
+├── README.md
 ├── SKILL.md
-└── references/
-    └── <topic>.md
+├── references/
+│   └── <topic>.md
+└── examples/
 ```
+
+Everything about a skill lives in its folder — its page, its screenshots,
+its demo. Nothing about a single skill goes at the repository root.
 
 - `<skill-name>` is lowercase, hyphenated, and equals the `name` in the
   front matter.
 - `SKILL.md` stays under about 200 lines: when to use the skill, the
   rules, the workflow, and pointers to the references.
+- `README.md` is for people deciding whether to use the skill: what it
+  produces, and the stacks it supports and does not support.
+- **You write no install instructions and register the skill nowhere.**
+  The repository's installer discovers every folder under `skills/` that
+  holds a `SKILL.md`. Your skill is installable the moment it is merged:
+  `npx github:happymalyo/agent-skills <skill-name>`.
+- Only `SKILL.md`, `references/` and any other file the agent needs are
+  installed. `README.md` and `examples/` are for people and stay in the
+  repository, so do not put anything the agent must read in them.
+- `examples/` is optional: a demo or screenshots of the result, on
+  invented data. A skill with nothing visual to show does not need it.
 - `references/` holds what is only needed part of the time — setup code,
   recipes, long checklists. `SKILL.md` says when to read each file.
 
@@ -79,8 +95,9 @@ node scripts/validate.mjs
 ```
 
 It checks what a machine can decide: every skill has a `SKILL.md` whose
-`name` equals its folder, every file under `references/` is mentioned in
-it, relative links resolve, and each skill has its row in the README. It
+`name` equals its folder and a `README.md`, every file under
+`references/` is mentioned in `SKILL.md`, relative links
+and images resolve, and each skill has its row in the root README. It
 validates the repository, not the kind of change, so a typo fix passes
 without doing anything special.
 
