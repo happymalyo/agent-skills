@@ -12,13 +12,13 @@ before it feels slow.
 ## 1. One aggregated query per chart — no N+1
 
 ```sql
-SELECT date_trunc('month', issued_at AT TIME ZONE $tz) AS bucket,
+SELECT date_trunc('month', ordered_at AT TIME ZONE $tz) AS bucket,
        SUM(amount)                                        AS total,
        SUM(amount) FILTER (WHERE status = 'paid')         AS paid
-FROM invoices
+FROM orders
 WHERE tenant_id = $1
   AND deleted_at IS NULL
-  AND issued_at >= $from AND issued_at < $to
+  AND ordered_at >= $from AND ordered_at < $to
 GROUP BY 1
 ```
 

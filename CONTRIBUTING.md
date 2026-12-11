@@ -10,7 +10,7 @@ A skill is accepted when it is:
 
 - **Portable** — no client or company name, no private code, no path,
   table, identifier or screenshot from a real project. Describe the
-  method; write fresh examples with neutral names (`invoices`,
+  method; write fresh examples with neutral names (`orders`,
   `costBreakdown`).
 - **Committed to one stack** — named tools and major versions, not a
   survey of options. A different stack is a different skill.

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chart-graphics — demo</title>
+    <!--
+      Demo of the chart-graphics skill. Every figure on this page is invented
+      sample data. Open with ?theme=dark and/or ?view=costs|revenue.
+    -->
+    <style>
+      :root {
+        --page: #f3f4f6;
+        --card: #ffffff;
+        --card-border: #e5e7eb;
+        --chart-text: #1f2937;
+        --chart-muted: #6b7280;
+        --chart-grid: #e5e7eb;
+      }
+      [data-theme="dark"] {
+        --page: #0b1220;
+        --card: #111a2c;
+        --card-border: rgba(255, 255, 255, 0.1);
+        --chart-text: #e5e7eb;
+        --chart-muted: #9ca3af;
+        --chart-grid: rgba(255, 255, 255, 0.14);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 28px;
+        background: var(--page);
+        color: var(--chart-text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .badge {
+        margin-left: 10px;
+        padding: 2px 8px;
+        border: 1px solid var(--card-border);
+        border-radius: 999px;
+        color: var(--chart-muted);
+        font-size: 11px;
+        font-weight: 500;
+        vertical-align: middle;
+      }
+      .toggle {
+        display: inline-flex;
+        overflow: hidden;
+        border: 1px solid var(--card-border);
+        border-radius: 999px;
+        background: var(--card);
+      }
+      .toggle button {
+        padding: 6px 14px;
+        border: 0;
+        background: transparent;
+        color: var(--chart-muted);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .toggle button[aria-pressed="true"] {
+        background: #3b82f6;
+        color: #ffffff;
+      }
+      main {
+        display: grid;
+        flex: 1;
+        gap: 20px;
+        min-height: 0;
+      }
+      main[data-view="revenue"] {
+        grid-template-columns: 2fr 1fr;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        padding: 20px 22px;
+        border: 1px solid var(--card-border);
+        border-radius: 14px;
+        background: var(--card);
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .card p {
+        margin: 4px 0 14px;
+        color: var(--chart-muted);
+        font-size: 12px;
+      }
+      /* The canvas's direct parent carries the size. */
+      .chart {
+        position: relative;
+        flex: 1;
+        min-height: 280px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>chart-graphics <span class="badge">Sample data</span></h1>
+      <div class="toggle" role="group" aria-label="Theme">
+        <button type="button" data-set-theme="light">Light</button>
+        <button type="button" data-set-theme="dark">Dark</button>
+      </div>
+    </header>
+
+    <main data-view="costs">
+      <section class="card" data-card="costs">
+        <h2>Operating costs by month against budget</h2>
+        <p>Stacked bar + stepped line · k€ · one aggregated query</p>
+        <div class="chart"><canvas id="costs"></canvas></div>
+      </section>
+
+      <section class="card" data-card="revenue" hidden>
+        <h2>Sign-ups and paying customers, running total</h2>
+        <p>Smooth line · accounts · 12 months</p>
+        <div class="chart"><canvas id="revenue"></canvas></div>
+      </section>
+
+      <section class="card" data-card="revenue" hidden>
+        <h2>Revenue by plan</h2>
+        <p>Doughnut · share of the year</p>
+        <div class="chart"><canvas id="plans"></canvas></div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>
+      // ── Coordinates: sample series, already bucketed by month ──────────
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const COSTS = [
+        { id: "salaries", label: "Salaries", color: "primary", values: [18, 21, 24, 26, 30, 34, 33, 29, 31, 27, 22, 19] },
+        { id: "infrastructure", label: "Infrastructure", color: "warning", values: [12, 14, 19, 22, 25, 28, 26, 24, 21, 18, 14, 11] },
+        { id: "marketing", label: "Marketing", color: "secondary", values: [6, 8, 9, 14, 16, 18, 17, 15, 12, 10, 8, 6] },
+        { id: "tools", label: "Tools", color: "accent", values: [4, 4, 5, 6, 7, 8, 8, 7, 6, 5, 4, 4] },
+      ];
+      const BUDGET = [50, 50, 50, 80, 80, 80, 85, 85, 85, 55, 55, 55];
+      const SIGNUPS = [420, 880, 1310, 1900, 2540, 3220, 3850, 4410, 5060, 5740, 6280, 6900];
+      const PAYING = [60, 150, 260, 410, 600, 820, 1040, 1250, 1490, 1760, 2010, 2280];
+      const PLANS = [
+        { label: "Enterprise", color: "primary", value: 262 },
+        { label: "Business", color: "secondary", value: 186 },
+        { label: "Team", color: "positive", value: 124 },
+        { label: "Starter", color: "warning", value: 83 },
+        { label: "Add-ons", color: "accent", value: 35 },
+      ];
+
+      // ── Theme: the palette is read from CSS variables ("mixed") ────────
+      const SERIES_COLORS = {
+        primary: { solid: "#3b82f6", fill: "rgba(59, 130, 246, 0.7)" },
+        warning: { solid: "#f59e0b", fill: "rgba(245, 158, 11, 0.7)" },
+        negative: { solid: "#ef4444", fill: "rgba(239, 68, 68, 0.7)" },
+        positive: { solid: "#22c55e", fill: "rgba(34, 197, 94, 0.7)" },
+        secondary: { solid: "#6366f1", fill: "rgba(99, 102, 241, 0.7)" },
+        accent: { solid: "#ec4899", fill: "rgba(236, 72, 153, 0.7)" },
+      };
+
+      const readPalette = (element) => {
+        const style = getComputedStyle(element);
+        const read = (name) => style.getPropertyValue(name).trim();
+        return {
+          text: read("--chart-text"),
+          muted: read("--chart-muted"),
+          grid: read("--chart-grid"),
+          surface: read("--card"),
+        };
+      };
+
+      const applyPalette = (options, palette) => ({
+        ...options,
+        color: palette.text,
+        scales: Object.fromEntries(
+          Object.entries(options.scales ?? {}).map(([id, scale]) => [
+            id,
+            {
+              ...scale,
+              ticks: { ...scale.ticks, color: palette.muted },
+              grid: { ...scale.grid, color: palette.grid },
+              border: { ...scale.border, color: palette.grid },
+              title: { ...scale.title, color: palette.muted },
+            },
+          ])
+        ),
+        plugins: {
+          ...options.plugins,
+          legend: {
+            ...options.plugins?.legend,
+            labels: { ...options.plugins?.legend?.labels, color: palette.text },
+          },
+        },
+      });
+
+      // ── Display: series in, { data, options } out ──────────────────────
+      const CHART_BASE = { responsive: true, maintainAspectRatio: false, animation: false };
+      const INDEX_INTERACTION = { mode: "index", intersect: false };
+      const LEGEND_LABELS = { boxWidth: 12, usePointStyle: true, font: { size: 11 } };
+      const thousands = (value) => `€${value}k`;
+      const count = (value) => value.toLocaleString("en-US");
+
+      const costsDisplay = (palette) => ({
+        type: "bar",
+        data: {
+          labels: MONTHS,
+          datasets: [
+            ...COSTS.map((part) => ({
+              type: "bar",
+              label: part.label,
+              data: part.values,
+              backgroundColor: SERIES_COLORS[part.color].fill,
+              borderColor: SERIES_COLORS[part.color].solid,
+              borderWidth: 1,
+              borderRadius: 3,
+              stack: "costs",
+              order: 1,
+            })),
+            {
+              type: "line",
+              label: "Budget",
+              data: BUDGET,
+              borderColor: SERIES_COLORS.positive.solid,
+              backgroundColor: SERIES_COLORS.positive.solid,
+              borderWidth: 2,
+              borderDash: [5, 5],
+              fill: false,
+              stepped: "middle",
+              pointRadius: 0,
+              pointHitRadius: 10,
+              stack: "budgetLine",
+              order: 0,
+            },
+          ],
+        },
+        options: applyPalette(
+          {
+            ...CHART_BASE,
+            interaction: INDEX_INTERACTION,
+            plugins: {
+              legend: { position: "top", align: "end", labels: LEGEND_LABELS },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${thousands(ctx.parsed.y)}`,
+                  footer: (items) =>
+                    `Total costs: ${thousands(
+                      items
+                        .filter((item) => item.dataset.stack === "costs")
+                        .reduce((sum, item) => sum + item.parsed.y, 0)
+                    )}`,
+                },
+              },
+            },
+            scales: {
+              x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+              y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: { font: { size: 11 }, callback: (value) => thousands(value) },
+              },
+            },
+          },
+          palette
+        ),
+      });
+
+      const LINE_SMOOTH = {
+        borderWidth: 3,
+        fill: false,
+        tension: 0.3,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointHitRadius: 10,
+        pointBorderWidth: 2,
+      };
+
+      const revenueDisplay = (palette) => ({
+        type: "line",
+        data: {
+          labels: MONTHS,
+          datasets: [
+            { label: "Sign-ups", data: SIGNUPS, color: "primary" },
+            { label: "Paying customers", data: PAYING, color: "positive" },
+          ].map(({ color, ...series }) => ({
+            ...series,
+            ...LINE_SMOOTH,
+            borderColor: SERIES_COLORS[color].solid,
+            backgroundColor: SERIES_COLORS[color].solid,
+            pointBackgroundColor: SERIES_COLORS[color].solid,
+            pointBorderColor: palette.surface,
+          })),
+        },
+        options: applyPalette(
+          {
+            ...CHART_BASE,
+            interaction: INDEX_INTERACTION,
+            plugins: {
+              legend: { position: "top", align: "end", labels: LEGEND_LABELS },
+              tooltip: {
+                callbacks: { label: (ctx) => `${ctx.dataset.label}: ${count(ctx.parsed.y)}` },
+              },
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+              y: {
+                beginAtZero: true,
+                ticks: { font: { size: 11 }, callback: (value) => count(value) },
+              },
+            },
+          },
+          palette
+        ),
+      });
+
+      const plansDisplay = (palette) => {
+        const total = PLANS.reduce((sum, part) => sum + part.value, 0);
+        return {
+          type: "doughnut",
+          data: {
+            labels: PLANS.map((part) => part.label),
+            datasets: [
+              {
+                data: PLANS.map((part) => part.value),
+                backgroundColor: PLANS.map((part) => SERIES_COLORS[part.color].fill),
+                borderColor: palette.surface,
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            ...CHART_BASE,
+            color: palette.text,
+            cutout: "62%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { ...LEGEND_LABELS, color: palette.text, padding: 14 },
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) =>
+                    `${ctx.label}: ${thousands(ctx.parsed)} (${Math.round((ctx.parsed / total) * 100)} %)`,
+                },
+              },
+            },
+          },
+        };
+      };
+
+      // ── Actions: theme toggle redraws with the palette just read ───────
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+      const DISPLAYS = { costs: costsDisplay, revenue: revenueDisplay, plans: plansDisplay };
+      const charts = new Map();
+
+      const draw = () => {
+        const palette = readPalette(document.documentElement);
+        for (const [id, display] of Object.entries(DISPLAYS)) {
+          const canvas = document.getElementById(id);
+          if (canvas.closest("[hidden]")) {
+            continue;
+          }
+          charts.get(id)?.destroy();
+          charts.set(id, new Chart(canvas, display(palette)));
+        }
+      };
+
+      const setTheme = (theme) => {
+        document.documentElement.dataset.theme = theme;
+        for (const button of document.querySelectorAll("[data-set-theme]")) {
+          button.setAttribute("aria-pressed", String(button.dataset.setTheme === theme));
+        }
+        draw();
+      };
+
+      const params = new URLSearchParams(location.search);
+      const view = params.get("view") === "revenue" ? "revenue" : "costs";
+      document.querySelector("main").dataset.view = view;
+      for (const card of document.querySelectorAll("[data-card]")) {
+        card.hidden = card.dataset.card !== view;
+      }
+      for (const button of document.querySelectorAll("[data-set-theme]")) {
+        button.addEventListener("click", () => setTheme(button.dataset.setTheme));
+      }
+      setTheme(params.get("theme") === "dark" ? "dark" : "light");
+    </script>
+  </body>
+</html>

@@ -12,6 +12,22 @@ produce the same chart twice.
 The project's own conventions always win over this file. This skill fills
 what the project leaves open.
 
+## Compatibility
+
+| Layer | Supported |
+| --- | --- |
+| Language | TypeScript (strict). Plain JavaScript works: drop the types. |
+| UI | React 18 or 19 |
+| Chart libraries | `chart.js` ^4 with `react-chartjs-2` ^5 |
+| Frameworks | Next.js (App or Pages Router), Remix / React Router, Vite, any React setup. Under server rendering the chart is client-only. |
+| Styling | Any. Theme colours are read from CSS variables, so Tailwind, CSS Modules or plain CSS all work. |
+| Data | Any backend and cache. §6 is written for SQL databases and a client cache such as React Query or SWR; the rules carry over to other stores. |
+
+Not covered: Vue, Svelte or Angular (their Chart.js bindings differ),
+React Native, Chart.js 2 or 3 (the options changed), and other chart
+libraries. If the project is on one of these, say so rather than applying
+this skill by approximation.
+
 ## 0. Read the project first
 
 Before writing anything, find out — by searching, not by asking — what
@@ -175,7 +191,7 @@ behind a chart. The four rules it expands:
 - Stepped lines need one extra empty label and their last value repeated,
   or the last step has no width.
 - A scale no dataset uses must declare `axis: "y"` (or `"x"`), or the
-  chart throws at construction.
+  chart throws when it is created.
 - A scriptable option (`ticks.color: (ctx) => …`) that reads component
   state reads it through a ref: the config keeps the closure it was built
   with, and `chart.update()` does not refresh it.

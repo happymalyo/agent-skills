@@ -4,6 +4,14 @@ Skills for AI coding agents, written for freelance work: each one is meant
 to be dropped into a client project of any kind and be useful from the
 first task.
 
+![Stacked bar with a stepped budget line, light theme](docs/chart-graphics-light.png)
+
+![Smooth line and doughnut, dark theme](docs/chart-graphics-dark.png)
+
+<sub>Output of the [`chart-graphics`](skills/chart-graphics/SKILL.md) skill on
+invented sample data — source in
+[`examples/chart-graphics`](examples/chart-graphics/index.html).</sub>
+
 A skill is a folder with a `SKILL.md` that tells the agent how to approach
 one kind of work — which tools to use, how to structure the code, what to
 check before calling it done. The agent loads it only when the task calls
@@ -73,6 +81,9 @@ skills/
     ├── SKILL.md        # entry point: when to use it, the rules, the workflow
     └── references/     # longer material the skill reads only when needed
 ```
+
+`docs/` holds the README's images and `examples/<skill-name>/` a runnable
+demo of what the skill produces; neither is installed with the skill.
 
 Adding a skill is adding a folder under `skills/` and a row to the table
 above.
