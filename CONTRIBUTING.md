@@ -72,12 +72,22 @@ In the body:
 
 ## Before opening a pull request
 
+Run the structure check — the same one the CI runs on every pull request:
+
+```bash
+node scripts/validate.mjs
+```
+
+It checks what a machine can decide: every skill has a `SKILL.md` whose
+`name` equals its folder, every file under `references/` is mentioned in
+it, relative links resolve, and each skill has its row in the README. It
+validates the repository, not the kind of change, so a typo fix passes
+without doing anything special.
+
+What it cannot decide is yours to check:
+
 - [ ] No name, path or data from a real project anywhere in the diff.
-- [ ] `name` in the front matter equals the folder name.
-- [ ] Every file under `references/` is mentioned in `SKILL.md`.
-- [ ] Relative links resolve.
 - [ ] You tried the skill on a real task and it did what the text says.
-- [ ] The README table is up to date.
 
 ## Commits and pull requests
 
